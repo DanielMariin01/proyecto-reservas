@@ -91,6 +91,7 @@ export interface CitaPorToken {
     profesionalId: number;
     servicio: string;
     profesional: string;
+    profesionalFoto: string | null;
     inicio: string;
     fin: string;
     fechaVisible: string;

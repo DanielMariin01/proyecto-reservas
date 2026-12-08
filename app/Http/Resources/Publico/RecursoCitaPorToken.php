@@ -14,6 +14,7 @@ use App\Support\Fecha;
 use App\Support\Hora;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @mixin Cita
@@ -36,13 +37,15 @@ final class RecursoCitaPorToken extends JsonResource
         /** @var Negocio $negocio */
         $negocio = $request->route('negocio');
         $resena = Resena::query()->where('cita_id', $this->id)->first();
+        $profesional = Profesional::findOrFail($this->profesional_id);
 
         return [
             'servicioId' => $this->servicio_id,
             'serviciosIds' => $this->servicios->pluck('id')->all(),
             'profesionalId' => $this->profesional_id,
             'servicio' => $this->nombresServicios(),
-            'profesional' => Profesional::findOrFail($this->profesional_id)->nombre,
+            'profesional' => $profesional->nombre,
+            'profesionalFoto' => $profesional->foto !== null ? Storage::disk('public')->url($profesional->foto) : null,
             'inicio' => $this->inicio->toIso8601String(),
             'fin' => $this->fin->toIso8601String(),
             'fechaVisible' => Fecha::formatear($this->inicio, $negocio->zona_horaria),

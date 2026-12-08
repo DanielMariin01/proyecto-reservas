@@ -7,6 +7,10 @@ interface PropiedadesSeleccionarProfesional {
     servicios: Servicio[];
     profesionales: Profesional[];
     cargando: boolean;
+    /** Oculta la tarjeta "Cualquiera disponible" (p. ej. al cambiar de profesional, donde se necesita uno en concreto). */
+    permitirCualquiera?: boolean;
+    /** Excluye un profesional de la lista (p. ej. el que la cita ya tiene, al cambiar de profesional). */
+    excluirProfesionalId?: number | null;
     onElegir: (profesionalId: number | null) => void;
     onCerrar: () => void;
 }
@@ -15,9 +19,13 @@ export default function SeleccionarProfesional({
     servicios,
     profesionales,
     cargando,
+    permitirCualquiera = true,
+    excluirProfesionalId = null,
     onElegir,
     onCerrar,
 }: PropiedadesSeleccionarProfesional): ReactElement {
+    const profesionalesElegibles = profesionales.filter((profesional) => profesional.id !== excluirProfesionalId);
+
     return (
         <div className="scroll-primario relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-tarjeta bg-blanco p-6">
             <button
@@ -42,7 +50,7 @@ export default function SeleccionarProfesional({
 
             {!cargando && (
                 <div className="grid gap-4 sm:grid-cols-3">
-                    {profesionales.length > 1 && (
+                    {permitirCualquiera && profesionalesElegibles.length > 1 && (
                         <button type="button" onClick={() => onElegir(null)} className="text-left">
                             <Tarjeta className="flex h-full flex-col items-center gap-2 text-center hover:shadow-none">
                                 <span className="flex h-20 w-20 items-center justify-center rounded-full bg-fondo-panel text-texto-suave">
@@ -53,7 +61,7 @@ export default function SeleccionarProfesional({
                         </button>
                     )}
 
-                    {profesionales.map((profesional) => (
+                    {profesionalesElegibles.map((profesional) => (
                         <button type="button" key={profesional.id} onClick={() => onElegir(profesional.id)} className="text-left">
                             <Tarjeta className="flex h-full flex-col items-center gap-2 text-center hover:shadow-none">
                                 {profesional.foto ? (

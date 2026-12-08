@@ -44,8 +44,13 @@ export function cancelarCitaDeCuenta(citaId: number, motivo: string): Promise<Ci
     return gestionar(citaId, 'cancelar', { motivo: motivo || undefined });
 }
 
-export function reprogramarCitaDeCuenta(citaId: number, inicio: string): Promise<CitaDeCuenta> {
-    return gestionar(citaId, 'reprogramar', { inicio });
+export function reprogramarCitaDeCuenta(
+    citaId: number,
+    inicio: string,
+    profesionalId?: number,
+    serviciosIds?: number[],
+): Promise<CitaDeCuenta> {
+    return gestionar(citaId, 'reprogramar', { inicio, profesional_id: profesionalId, servicios_ids: serviciosIds });
 }
 
 export function dejarResenaDeCuenta(citaId: number, calificacion: number, comentario: string): Promise<CitaDeCuenta> {
