@@ -13,6 +13,7 @@ use Database\Factories\CitaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -73,6 +74,28 @@ final class Cita extends Model
     public function servicio(): BelongsTo
     {
         return $this->belongsTo(Servicio::class);
+    }
+
+    /**
+     * Sección 4.3/15.1: una cita puede combinar varios servicios; servicio_id
+     * sigue apuntando al primero elegido (para lo que todavía lee ese dato
+     * suelto), pero esta es la lista completa, en el orden en que se
+     * eligieron.
+     *
+     * @return BelongsToMany<Servicio, $this, CitaServicio>
+     */
+    public function servicios(): BelongsToMany
+    {
+        return $this->belongsToMany(Servicio::class, 'cita_servicios')
+            ->using(CitaServicio::class)
+            ->withPivot(['precio', 'duracion_minutos', 'orden'])
+            ->withTimestamps()
+            ->orderBy('cita_servicios.orden');
+    }
+
+    public function nombresServicios(): string
+    {
+        return $this->servicios->pluck('nombre')->implode(' + ');
     }
 
     /**

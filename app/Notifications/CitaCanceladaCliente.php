@@ -38,7 +38,7 @@ final class CitaCanceladaCliente extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Tu cita en {$datos->negocio->nombre} quedó cancelada")
             ->greeting("Hola {$datos->cliente->nombre}")
-            ->line("Tu cita de {$datos->servicio->nombre} del {$fecha} a las {$hora} quedó cancelada.")
+            ->line("Tu cita de {$datos->nombresServicios} del {$fecha} a las {$hora} quedó cancelada.")
             ->line('Si fue un error, puedes reservar de nuevo desde la página del negocio.');
     }
 }

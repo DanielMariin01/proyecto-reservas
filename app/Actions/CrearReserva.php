@@ -60,7 +60,7 @@ final class CrearReserva
 
             return $this->servicioReservas->reservar(
                 profesional: $profesional,
-                servicio: $datos->servicio,
+                servicio: $datos->seleccion,
                 cliente: $cliente,
                 inicio: $datos->inicio,
                 origen: $datos->origen,
@@ -75,13 +75,13 @@ final class CrearReserva
     }
 
     /**
-     * Sección 5, paso 8: entre los profesionales que prestan el servicio y
-     * tienen la franja pedida libre, asigna al que tenga menos citas ese
-     * día.
+     * Sección 5, paso 8: entre los profesionales que prestan todos los
+     * servicios elegidos y tienen la franja pedida libre, asigna al que
+     * tenga menos citas ese día.
      */
     private function elegirProfesional(DatosReserva $datos): Profesional
     {
-        $candidatos = $datos->servicio->profesionales()->where('activo', true)->get();
+        $candidatos = $datos->seleccion->profesionalesActivosQueOfrecenTodo();
 
         $disponibles = $candidatos->filter(
             fn (Profesional $candidato): bool => $this->esFranjaValida($candidato, $datos),
@@ -106,7 +106,7 @@ final class CrearReserva
         );
 
         return $this->servicioDisponibilidad
-            ->obtenerFranjasDisponibles($profesional, $datos->servicio, $fechaLocal)
+            ->obtenerFranjasDisponibles($profesional, $datos->seleccion, $fechaLocal)
             ->contains(fn (HoraDisponible $hora): bool => $hora->inicio->equalTo($datos->inicio));
     }
 

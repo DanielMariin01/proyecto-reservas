@@ -35,13 +35,13 @@ export default function FormularioReprogramar({
 
     const mesTexto = `${anio}-${String(mes).padStart(2, '0')}`;
     const diasQuery = useQuery({
-        queryKey: ['reprogramar-dias', slug, cita.servicioId, cita.profesionalId, mesTexto],
-        queryFn: () => obtenerDiasConDisponibilidad(slug, cita.servicioId, cita.profesionalId, mesTexto),
+        queryKey: ['reprogramar-dias', slug, cita.serviciosIds, cita.profesionalId, mesTexto],
+        queryFn: () => obtenerDiasConDisponibilidad(slug, cita.serviciosIds, cita.profesionalId, mesTexto),
     });
 
     const horasQuery = useQuery({
-        queryKey: ['reprogramar-horas', slug, cita.servicioId, cita.profesionalId, diaSeleccionado],
-        queryFn: () => obtenerHorasDisponibles(slug, cita.servicioId, cita.profesionalId, diaSeleccionado as string),
+        queryKey: ['reprogramar-horas', slug, cita.serviciosIds, cita.profesionalId, diaSeleccionado],
+        queryFn: () => obtenerHorasDisponibles(slug, cita.serviciosIds, cita.profesionalId, diaSeleccionado as string),
         enabled: diaSeleccionado !== null,
     });
     const horas = horasQuery.data ?? [];

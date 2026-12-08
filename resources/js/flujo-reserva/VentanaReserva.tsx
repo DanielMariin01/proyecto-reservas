@@ -9,7 +9,7 @@ import type { FranjaHoraria, HoraDisponible, Servicio } from '@/tipos';
 import CalendarioMes from './CalendarioMes';
 
 interface PropiedadesVentanaReserva {
-    servicio: Servicio;
+    servicios: Servicio[];
     direccion: string | null;
     nombreProfesional: string;
     anio: number;
@@ -29,7 +29,7 @@ interface PropiedadesVentanaReserva {
 }
 
 export default function VentanaReserva({
-    servicio,
+    servicios,
     direccion,
     nombreProfesional,
     anio,
@@ -49,6 +49,9 @@ export default function VentanaReserva({
 }: PropiedadesVentanaReserva): ReactElement {
     const [franjaSeleccionada, setFranjaSeleccionada] = useState<FranjaHoraria>('manana');
     const horasEnFranja = horas.filter((hora) => hora.franja === franjaSeleccionada);
+    const nombreServicios = servicios.map((s) => s.nombre).join(' + ');
+    const duracionTotal = servicios.reduce((total, s) => total + s.duracionMinutos, 0);
+    const precioTotal = servicios.reduce((total, s) => total + s.precio, 0);
 
     return (
         <div className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-tarjeta bg-blanco sm:flex-row">
@@ -62,13 +65,13 @@ export default function VentanaReserva({
             </button>
 
             <div className="w-full shrink-0 bg-blanco p-6 sm:w-[35%]">
-                <h2 className="text-xl font-semibold text-tinta">{servicio.nombre}</h2>
+                <h2 className="text-xl font-semibold text-tinta">{nombreServicios}</h2>
                 <div className="mt-3 space-y-2">
-                    <LineaDetalle icono={Clock} texto={`${servicio.duracionMinutos} min`} />
+                    <LineaDetalle icono={Clock} texto={`${duracionTotal} min`} />
                     <LineaDetalle icono={User} texto={nombreProfesional} />
                     {direccion && <LineaDetalle icono={Building2} texto={direccion} />}
                 </div>
-                <p className="mt-3 text-lg font-bold text-tinta">${servicio.precio.toLocaleString('es-CO')}</p>
+                <p className="mt-3 text-lg font-bold text-tinta">${precioTotal.toLocaleString('es-CO')}</p>
             </div>
 
             <div className="flex min-h-0 w-full flex-1 flex-col bg-fondo-panel sm:w-[65%]">

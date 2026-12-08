@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Publico;
 
+use App\DatosTransferencia\SeleccionServicios;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Publico\SolicitudDisponibilidadPublica;
 use App\Http\Resources\Publico\RecursoHoraDisponible;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Services\ServicioDisponibilidad;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -23,18 +23,14 @@ final class DisponibilidadController extends Controller
 
     public function index(SolicitudDisponibilidadPublica $request, Negocio $negocio): JsonResponse|AnonymousResourceCollection
     {
-        $servicio = Servicio::query()
-            ->where('negocio_id', $negocio->id)
-            ->where('visible', true)
-            ->findOrFail($request->integer('servicio'));
-
+        $seleccion = SeleccionServicios::paraNegocioVisible($negocio, $request->serviciosIds());
         $profesional = $this->resolverProfesional($request, $negocio);
 
         if ($request->consultaPorMes()) {
             return response()->json([
                 'dias' => $this->servicioDisponibilidad->obtenerDiasConDisponibilidadEnMes(
                     $negocio,
-                    $servicio,
+                    $seleccion,
                     $profesional,
                     (string) $request->string('mes'),
                 ),
@@ -45,9 +41,9 @@ final class DisponibilidadController extends Controller
 
         $profesionales = $profesional !== null
             ? collect([$profesional])
-            : $servicio->profesionales()->where('activo', true)->get();
+            : $seleccion->profesionalesActivosQueOfrecenTodo();
 
-        $horas = $this->servicioDisponibilidad->obtenerFranjasParaCualquierProfesional($profesionales, $servicio, $fecha);
+        $horas = $this->servicioDisponibilidad->obtenerFranjasParaCualquierProfesional($profesionales, $seleccion, $fecha);
 
         return RecursoHoraDisponible::collection($horas);
     }

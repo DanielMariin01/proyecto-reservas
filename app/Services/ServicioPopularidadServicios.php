@@ -49,23 +49,26 @@ final class ServicioPopularidadServicios
      * Consulta por `DB::table` (no `Cita::query()`): las columnas agregadas
      * (`total_reservas`, `clientes_distintos`) no existen en el modelo, así
      * que se leen como filas `stdClass` en vez de forzar propiedades que
-     * Larastan no puede conocer de antemano.
+     * Larastan no puede conocer de antemano. Cuenta por cita_servicios (no
+     * por citas.servicio_id) para que una cita con varios servicios sume en
+     * el ranking de cada uno, no solo en el del primero elegido.
      *
      * @return Collection<int, \stdClass>
      */
     private function conteosPorServicio(Negocio $negocio, ?CarbonImmutable $desde): Collection
     {
-        $consulta = DB::table('citas')
-            ->where('negocio_id', $negocio->id)
-            ->where('estado', EstadoCitaValor::Completada->value);
+        $consulta = DB::table('cita_servicios')
+            ->join('citas', 'citas.id', '=', 'cita_servicios.cita_id')
+            ->where('citas.negocio_id', $negocio->id)
+            ->where('citas.estado', EstadoCitaValor::Completada->value);
 
         if ($desde !== null) {
-            $consulta->where('inicio', '>=', $desde);
+            $consulta->where('citas.inicio', '>=', $desde);
         }
 
         return $consulta
-            ->selectRaw('servicio_id, count(*) as total_reservas, count(distinct cliente_id) as clientes_distintos')
-            ->groupBy('servicio_id')
+            ->selectRaw('cita_servicios.servicio_id as servicio_id, count(*) as total_reservas, count(distinct citas.cliente_id) as clientes_distintos')
+            ->groupBy('cita_servicios.servicio_id')
             ->orderByDesc('total_reservas')
             ->get();
     }

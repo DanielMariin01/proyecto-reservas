@@ -40,8 +40,8 @@ final class AvisoDeCitaReprogramadaParaNegocio extends Notification implements S
         $horaNueva = Hora::formatear($this->cita->inicio, $datos->negocio->zona_horaria);
 
         return (new MailMessage)
-            ->subject("Cita reprogramada: {$datos->servicio->nombre}")
-            ->line("{$datos->cliente->nombre} cambió su cita de {$datos->servicio->nombre} con {$datos->profesional->nombre}.")
+            ->subject("Cita reprogramada: {$datos->nombresServicios}")
+            ->line("{$datos->cliente->nombre} cambió su cita de {$datos->nombresServicios} con {$datos->profesional->nombre}.")
             ->line("Antes: {$fechaAnterior} a las {$horaAnterior}.")
             ->line("Ahora: {$fechaNueva} a las {$horaNueva}.");
     }

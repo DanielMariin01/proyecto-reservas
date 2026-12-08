@@ -91,10 +91,10 @@ export async function crearPedido(slug: string, carrito: ItemCarrito[], datosDel
     }
 }
 
-export async function obtenerProfesionales(slug: string, servicioId: number): Promise<Profesional[]> {
+export async function obtenerProfesionales(slug: string, serviciosIds: number[]): Promise<Profesional[]> {
     const respuesta = await axios.get<{ data: Profesional[] }>(`/api/publico/${slug}/profesionales`);
 
-    return respuesta.data.data.filter((profesional) => profesional.servicios.includes(servicioId));
+    return respuesta.data.data.filter((profesional) => serviciosIds.every((id) => profesional.servicios.includes(id)));
 }
 
 export async function obtenerTodosLosProfesionales(slug: string): Promise<Profesional[]> {
@@ -105,12 +105,12 @@ export async function obtenerTodosLosProfesionales(slug: string): Promise<Profes
 
 export async function obtenerDiasConDisponibilidad(
     slug: string,
-    servicioId: number,
+    serviciosIds: number[],
     profesionalId: number | null,
     mes: string,
 ): Promise<string[]> {
     const respuesta = await axios.get<{ dias: string[] }>(`/api/publico/${slug}/disponibilidad`, {
-        params: { servicio: servicioId, profesional: profesionalId ?? undefined, mes },
+        params: { servicios: serviciosIds, profesional: profesionalId ?? undefined, mes },
     });
 
     return respuesta.data.dias;
@@ -118,12 +118,12 @@ export async function obtenerDiasConDisponibilidad(
 
 export async function obtenerHorasDisponibles(
     slug: string,
-    servicioId: number,
+    serviciosIds: number[],
     profesionalId: number | null,
     fecha: string,
 ): Promise<HoraDisponible[]> {
     const respuesta = await axios.get<{ data: HoraDisponible[] }>(`/api/publico/${slug}/disponibilidad`, {
-        params: { servicio: servicioId, profesional: profesionalId ?? undefined, fecha },
+        params: { servicios: serviciosIds, profesional: profesionalId ?? undefined, fecha },
     });
 
     return respuesta.data.data;
@@ -131,14 +131,14 @@ export async function obtenerHorasDisponibles(
 
 export async function crearReserva(
     slug: string,
-    servicioId: number,
+    serviciosIds: number[],
     profesionalId: number | null,
     inicio: string,
     datosDelCliente: DatosDelCliente,
 ): Promise<CitaCreada> {
     try {
         const respuesta = await axios.post<{ data: CitaCreada }>(`/api/publico/${slug}/reservas`, {
-            servicio_id: servicioId,
+            servicios_ids: serviciosIds,
             profesional_id: profesionalId ?? undefined,
             inicio,
             nombre: datosDelCliente.nombre,

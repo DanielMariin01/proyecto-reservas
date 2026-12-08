@@ -8,7 +8,6 @@ use App\Models\Cita;
 use App\Models\Cliente;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Support\Fecha;
 use App\Support\Hora;
 use Illuminate\Http\Request;
@@ -29,7 +28,7 @@ final class RecursoCitaPublica extends JsonResource
 
         return [
             'id' => $this->id,
-            'servicio' => Servicio::findOrFail($this->servicio_id)->nombre,
+            'servicio' => $this->nombresServicios(),
             'profesional' => Profesional::findOrFail($this->profesional_id)->nombre,
             'cliente' => Cliente::findOrFail($this->cliente_id)->nombre,
             'inicio' => $this->inicio->toIso8601String(),

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
-use App\Models\Servicio;
+use App\DatosTransferencia\SeleccionServicios;
 use Carbon\CarbonImmutable;
 
 interface ReglaFranja
 {
-    public function permite(Franja $franja, Servicio $servicio, CarbonImmutable $ahora): bool;
+    public function permite(Franja $franja, SeleccionServicios $seleccion, CarbonImmutable $ahora): bool;
 }

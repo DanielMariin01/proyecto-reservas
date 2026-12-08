@@ -8,7 +8,7 @@ import LineaDetalle from '@/componentes/LineaDetalle';
 import type { DatosDelCliente, Servicio } from '@/tipos';
 
 interface PropiedadesDatosYConfirmacion {
-    servicio: Servicio;
+    servicios: Servicio[];
     nombreProfesional: string;
     direccion: string | null;
     fechaHoraVisible: string;
@@ -18,7 +18,7 @@ interface PropiedadesDatosYConfirmacion {
 }
 
 export default function DatosYConfirmacion({
-    servicio,
+    servicios,
     nombreProfesional,
     direccion,
     fechaHoraVisible,
@@ -31,6 +31,7 @@ export default function DatosYConfirmacion({
     const [celular, setCelular] = useState(valoresIniciales?.celular ?? '');
     const [nota, setNota] = useState(valoresIniciales?.nota ?? '');
     const [autorizacionDatos, setAutorizacionDatos] = useState(valoresIniciales?.autorizacionDatos ?? false);
+    const precioTotal = servicios.reduce((total, servicio) => total + servicio.precio, 0);
 
     function manejarEnvio(evento: FormEvent<HTMLFormElement>): void {
         evento.preventDefault();
@@ -39,12 +40,16 @@ export default function DatosYConfirmacion({
 
     const contenidoDelResumen: ReactNode = (
         <>
-            <div className="flex items-center gap-3">
-                {servicio.foto && <img src={servicio.foto} alt="" className="h-16 w-16 rounded-boton object-cover" />}
-                <div>
-                    <p className="font-semibold text-tinta">{servicio.nombre}</p>
-                    <p className="text-sm text-texto-suave">${servicio.precio.toLocaleString('es-CO')}</p>
-                </div>
+            <div className="space-y-3">
+                {servicios.map((servicio) => (
+                    <div key={servicio.id} className="flex items-center gap-3">
+                        {servicio.foto && <img src={servicio.foto} alt="" className="h-16 w-16 rounded-boton object-cover" />}
+                        <div>
+                            <p className="font-semibold text-tinta">{servicio.nombre}</p>
+                            <p className="text-sm text-texto-suave">${servicio.precio.toLocaleString('es-CO')}</p>
+                        </div>
+                    </div>
+                ))}
             </div>
 
             <div className="mt-4 space-y-2">
@@ -57,11 +62,11 @@ export default function DatosYConfirmacion({
 
             <div className="flex items-center justify-between text-sm text-tinta">
                 <span>Subtotal</span>
-                <span>${servicio.precio.toLocaleString('es-CO')}</span>
+                <span>${precioTotal.toLocaleString('es-CO')}</span>
             </div>
             <div className="mt-1 flex items-center justify-between text-lg font-bold text-tinta">
                 <span>Total</span>
-                <span>${servicio.precio.toLocaleString('es-CO')}</span>
+                <span>${precioTotal.toLocaleString('es-CO')}</span>
             </div>
         </>
     );
@@ -71,7 +76,7 @@ export default function DatosYConfirmacion({
             {/* Celular: resumen arriba, plegable (skill sección 4). En escritorio este bloque no se muestra: el resumen completo va en la columna derecha. */}
             <details className="border-b border-gris-claro bg-fondo-panel p-4 sm:hidden">
                 <summary className="cursor-pointer text-sm font-semibold text-tinta">
-                    Ver resumen · ${servicio.precio.toLocaleString('es-CO')}
+                    Ver resumen · ${precioTotal.toLocaleString('es-CO')}
                 </summary>
                 <div className="mt-4">{contenidoDelResumen}</div>
             </details>

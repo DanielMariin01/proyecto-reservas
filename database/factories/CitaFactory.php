@@ -49,4 +49,29 @@ final class CitaFactory extends Factory
     {
         return $this->state(fn (array $atributos): array => ['estado' => EstadoCitaValor::Cancelada]);
     }
+
+    /**
+     * Toda cita de prueba gana su fila en cita_servicios a partir de su
+     * propio servicio_id/precio, igual que la migración backfillea las
+     * citas reales: así el motor de disponibilidad (que ya lee
+     * cita_servicios, no servicio_id) funciona sin que cada prueba tenga
+     * que armar la selección a mano. La duración sale del propio Servicio
+     * (no de inicio/fin): muchas pruebas sobrescriben solo 'inicio' para
+     * fechar la cita en el pasado o el futuro, sin tocar 'fin', así que
+     * restar esas dos columnas aquí daría una duración irreal.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Cita $cita): void {
+            if ($cita->servicios()->exists()) {
+                return;
+            }
+
+            $cita->servicios()->attach($cita->servicio_id, [
+                'precio' => $cita->precio,
+                'duracion_minutos' => Servicio::query()->findOrFail($cita->servicio_id)->duracion_minutos,
+                'orden' => 0,
+            ]);
+        });
+    }
 }

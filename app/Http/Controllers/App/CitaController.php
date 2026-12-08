@@ -6,6 +6,7 @@ namespace App\Http\Controllers\App;
 
 use App\Actions\CrearReserva;
 use App\DatosTransferencia\DatosReserva;
+use App\DatosTransferencia\SeleccionServicios;
 use App\Enums\OrigenCita;
 use App\Enums\Permiso;
 use App\Exceptions\ClienteYaTieneCitaException;
@@ -17,7 +18,6 @@ use App\Http\Resources\App\RecursoCita;
 use App\Models\Cita;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Models\Usuario;
 use App\Services\ServicioAccionesCita;
 use Carbon\CarbonImmutable;
@@ -73,11 +73,12 @@ final class CitaController extends Controller
     {
         $this->authorize('create', Cita::class);
         $datos = $solicitud->validated();
+        $seleccion = SeleccionServicios::paraNegocio($negocio, $solicitud->serviciosIds());
 
         try {
             $cita = app(CrearReserva::class)->ejecutar(new DatosReserva(
                 negocio: $negocio,
-                servicio: Servicio::query()->findOrFail((int) $datos['servicio_id']),
+                servicio: $seleccion->primero(),
                 nombreCliente: $datos['nombre_cliente'],
                 celularCliente: $datos['celular_cliente'],
                 correoCliente: $datos['correo_cliente'] ?? null,
@@ -86,6 +87,7 @@ final class CitaController extends Controller
                 profesional: filled($datos['profesional_id'] ?? null) ? Profesional::query()->findOrFail((int) $datos['profesional_id']) : null,
                 notas: $datos['notas'] ?? null,
                 forzar: (bool) ($datos['forzar'] ?? false),
+                serviciosAdicionales: $seleccion->resto(),
             ));
         } catch (HoraYaTomadaException|HoraInvalidaException|ClienteYaTieneCitaException $excepcion) {
             return response()->json(['mensaje' => $excepcion->getMessage()], 422);

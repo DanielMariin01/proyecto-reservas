@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\DatosTransferencia\DatosReprogramacion;
+use App\DatosTransferencia\SeleccionServicios;
 use App\Disponibilidad\HoraDisponible;
 use App\Enums\EstadoCitaValor;
 use App\Enums\Permiso;
@@ -16,7 +17,6 @@ use App\Exceptions\TransicionDeEstadoInvalidaException;
 use App\Models\Cita;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Models\Usuario;
 use App\Services\ServicioDisponibilidad;
 use App\Services\ServicioReservas;
@@ -48,15 +48,15 @@ final class ReprogramarCita
             $this->validarVentana($cita, $negocio);
         }
 
-        $servicio = Servicio::findOrFail($cita->servicio_id);
+        $seleccion = SeleccionServicios::desde($cita->servicios);
 
-        if (! $datos->forzar && ! $this->esFranjaValida($cita, $servicio, $datos->nuevoInicio, $negocio)) {
+        if (! $datos->forzar && ! $this->esFranjaValida($cita, $seleccion, $datos->nuevoInicio, $negocio)) {
             throw new HoraInvalidaException;
         }
 
         $inicioAnterior = $cita->inicio;
 
-        $cita = $this->servicioReservas->moverA($cita, $datos->nuevoInicio, $servicio->duracion_minutos, $datos->forzar);
+        $cita = $this->servicioReservas->moverA($cita, $datos->nuevoInicio, $seleccion->duracionMinutos(), $datos->forzar);
 
         $cita->update([
             'estado' => EstadoCitaValor::Confirmada,
@@ -86,7 +86,7 @@ final class ReprogramarCita
         }
     }
 
-    private function esFranjaValida(Cita $cita, Servicio $servicio, CarbonImmutable $nuevoInicio, Negocio $negocio): bool
+    private function esFranjaValida(Cita $cita, SeleccionServicios $seleccion, CarbonImmutable $nuevoInicio, Negocio $negocio): bool
     {
         $profesional = Profesional::findOrFail($cita->profesional_id);
         $fechaLocal = CarbonImmutable::parse(
@@ -95,7 +95,7 @@ final class ReprogramarCita
         );
 
         return $this->servicioDisponibilidad
-            ->obtenerFranjasDisponibles($profesional, $servicio, $fechaLocal)
+            ->obtenerFranjasDisponibles($profesional, $seleccion, $fechaLocal)
             ->contains(fn (HoraDisponible $hora): bool => $hora->inicio->equalTo($nuevoInicio));
     }
 }

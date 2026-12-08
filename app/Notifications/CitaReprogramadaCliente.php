@@ -43,7 +43,7 @@ final class CitaReprogramadaCliente extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("Tu cita en {$datos->negocio->nombre} cambió de hora")
             ->greeting("Hola {$datos->cliente->nombre}")
-            ->line("Tu cita de {$datos->servicio->nombre}, antes el {$fechaAnterior} a las {$horaAnterior}, ahora quedó para el {$fechaNueva} a las {$horaNueva}.")
+            ->line("Tu cita de {$datos->nombresServicios}, antes el {$fechaAnterior} a las {$horaAnterior}, ahora quedó para el {$fechaNueva} a las {$horaNueva}.")
             ->action('Ver, cancelar o cambiar mi cita', $enlace);
     }
 }

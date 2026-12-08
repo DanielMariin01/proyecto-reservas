@@ -35,7 +35,7 @@ final class InvitacionADejarResena extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject("¿Cómo te fue en {$datos->negocio->nombre}?")
             ->greeting("Hola {$datos->cliente->nombre}")
-            ->line("Esperamos que hayas quedado feliz con tu {$datos->servicio->nombre} con {$datos->profesional->nombre}.")
+            ->line("Esperamos que hayas quedado feliz con tu {$datos->nombresServicios} con {$datos->profesional->nombre}.")
             ->line('Cuéntanos cómo te fue: tu opinión ayuda a otros clientes a elegir con confianza.')
             ->action('Dejar mi reseña', $enlace)
             ->line('Solo toma un minuto.');

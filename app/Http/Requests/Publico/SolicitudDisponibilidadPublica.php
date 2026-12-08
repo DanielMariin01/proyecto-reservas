@@ -20,7 +20,8 @@ final class SolicitudDisponibilidadPublica extends FormRequest
     public function rules(): array
     {
         return [
-            'servicio' => ['required', 'integer'],
+            'servicios' => ['required', 'array', 'min:1'],
+            'servicios.*' => ['integer', 'distinct'],
             'profesional' => ['nullable', 'integer'],
             'mes' => ['nullable', 'date_format:Y-m'],
             'fecha' => ['nullable', 'date_format:Y-m-d'],
@@ -39,5 +40,13 @@ final class SolicitudDisponibilidadPublica extends FormRequest
     public function consultaPorMes(): bool
     {
         return $this->filled('mes');
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function serviciosIds(): array
+    {
+        return array_values(array_map('intval', (array) $this->input('servicios')));
     }
 }

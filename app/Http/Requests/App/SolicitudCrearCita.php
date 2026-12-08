@@ -20,7 +20,8 @@ final class SolicitudCrearCita extends FormRequest
     {
         return [
             'profesional_id' => ['nullable', 'integer'],
-            'servicio_id' => ['required', 'integer'],
+            'servicios_ids' => ['required', 'array', 'min:1'],
+            'servicios_ids.*' => ['integer', 'distinct'],
             'fecha' => ['required', 'date'],
             'hora' => ['required', 'date_format:H:i'],
             'nombre_cliente' => ['required', 'string', 'max:255'],
@@ -29,5 +30,13 @@ final class SolicitudCrearCita extends FormRequest
             'notas' => ['nullable', 'string'],
             'forzar' => ['nullable', 'boolean'],
         ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function serviciosIds(): array
+    {
+        return array_values(array_map('intval', (array) $this->input('servicios_ids')));
     }
 }
