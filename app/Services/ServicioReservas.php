@@ -88,14 +88,21 @@ final class ServicioReservas
      * excluye de la verificación de choque porque va a dejar su franja
      * vieja para ocupar la nueva.
      */
-    public function moverA(Cita $cita, CarbonImmutable $nuevoInicio, int $duracionMinutos, bool $forzar = false): Cita
+    /**
+     * $nuevoProfesional es opcional (sección 4.3: el cliente también puede
+     * cambiar de profesional al reprogramar, no solo de hora): sin él, se
+     * bloquea y se valida el choque contra el profesional que la cita ya
+     * tenía, igual que antes.
+     */
+    public function moverA(Cita $cita, CarbonImmutable $nuevoInicio, int $duracionMinutos, bool $forzar = false, ?Profesional $nuevoProfesional = null): Cita
     {
         $nuevoFin = $nuevoInicio->addMinutes($duracionMinutos);
+        $profesionalId = $nuevoProfesional->id ?? $cita->profesional_id;
 
-        return DB::transaction(function () use ($cita, $nuevoInicio, $nuevoFin, $forzar): Cita {
-            Profesional::query()->whereKey($cita->profesional_id)->lockForUpdate()->first();
+        return DB::transaction(function () use ($cita, $nuevoInicio, $nuevoFin, $forzar, $profesionalId): Cita {
+            Profesional::query()->whereKey($profesionalId)->lockForUpdate()->first();
 
-            $profesional = Profesional::findOrFail($cita->profesional_id);
+            $profesional = Profesional::findOrFail($profesionalId);
 
             if (! $forzar && $this->estaOcupado($profesional, $nuevoInicio, $nuevoFin, excluirCitaId: $cita->id)) {
                 throw new HoraYaTomadaException;
@@ -106,12 +113,30 @@ final class ServicioReservas
             }
 
             $cita->update([
+                'profesional_id' => $profesionalId,
                 'inicio' => $nuevoInicio,
                 'fin' => $nuevoFin,
             ]);
 
             return $cita;
         });
+    }
+
+    /**
+     * Reemplaza los servicios de una cita que ya existe (sección 4.3: el
+     * cliente puede cambiar qué servicio reservó) por una nueva selección,
+     * con el precio y la duración recalculados para el profesional dado.
+     * Se usa desde ReprogramarCita, después de moverA().
+     */
+    public function actualizarServiciosDeCita(Cita $cita, Profesional $profesional, SeleccionServicios $seleccion): void
+    {
+        $cita->servicios()->detach();
+        $this->guardarServiciosDeCita($cita, $profesional, $seleccion);
+
+        $cita->update([
+            'servicio_id' => $seleccion->primero()->id,
+            'precio' => $seleccion->precioTotalPara($profesional),
+        ]);
     }
 
     /**

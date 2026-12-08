@@ -12,6 +12,11 @@ import type { CitaPorToken, FranjaHoraria, HoraDisponible } from '@/tipos';
 interface PropiedadesFormularioReprogramar {
     slug: string;
     cita: CitaPorToken;
+    /** Al cambiar de profesional (sección 4.3), la disponibilidad se busca para este, no para el de la cita. */
+    profesionalIdOverride?: number | null;
+    /** Al cambiar de servicio(s), la disponibilidad se busca para esta selección, no para la de la cita. */
+    serviciosIdsOverride?: number[];
+    titulo?: string;
     enviando: boolean;
     error: string | null;
     onConfirmar: (inicio: string) => void;
@@ -21,6 +26,9 @@ interface PropiedadesFormularioReprogramar {
 export default function FormularioReprogramar({
     slug,
     cita,
+    profesionalIdOverride,
+    serviciosIdsOverride,
+    titulo = 'Elige una nueva fecha y hora',
     enviando,
     error,
     onConfirmar,
@@ -33,15 +41,18 @@ export default function FormularioReprogramar({
     const [horaSeleccionada, setHoraSeleccionada] = useState<HoraDisponible | null>(null);
     const [franjaSeleccionada, setFranjaSeleccionada] = useState<FranjaHoraria>('manana');
 
+    const profesionalId = profesionalIdOverride ?? cita.profesionalId;
+    const serviciosIds = serviciosIdsOverride ?? cita.serviciosIds;
+
     const mesTexto = `${anio}-${String(mes).padStart(2, '0')}`;
     const diasQuery = useQuery({
-        queryKey: ['reprogramar-dias', slug, cita.serviciosIds, cita.profesionalId, mesTexto],
-        queryFn: () => obtenerDiasConDisponibilidad(slug, cita.serviciosIds, cita.profesionalId, mesTexto),
+        queryKey: ['reprogramar-dias', slug, serviciosIds, profesionalId, mesTexto],
+        queryFn: () => obtenerDiasConDisponibilidad(slug, serviciosIds, profesionalId, mesTexto),
     });
 
     const horasQuery = useQuery({
-        queryKey: ['reprogramar-horas', slug, cita.serviciosIds, cita.profesionalId, diaSeleccionado],
-        queryFn: () => obtenerHorasDisponibles(slug, cita.serviciosIds, cita.profesionalId, diaSeleccionado as string),
+        queryKey: ['reprogramar-horas', slug, serviciosIds, profesionalId, diaSeleccionado],
+        queryFn: () => obtenerHorasDisponibles(slug, serviciosIds, profesionalId, diaSeleccionado as string),
         enabled: diaSeleccionado !== null,
     });
     const horas = horasQuery.data ?? [];
@@ -57,7 +68,7 @@ export default function FormularioReprogramar({
 
     return (
         <Tarjeta className="w-full max-w-md">
-            <h2 className="text-xl font-semibold text-tinta">Elige una nueva fecha y hora</h2>
+            <h2 className="text-xl font-semibold text-tinta">{titulo}</h2>
 
             <div className="mt-4">
                 <CalendarioMes

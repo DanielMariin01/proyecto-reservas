@@ -1,5 +1,6 @@
-import { Banknote, Building2, Calendar, Scissors, User } from 'lucide-react';
+import { Banknote, Building2, Calendar, Clock, Repeat, Scissors, UserCog, XCircle } from 'lucide-react';
 import type { ReactElement } from 'react';
+import AvatarIniciales from '@/componentes/AvatarIniciales';
 import Boton from '@/componentes/Boton';
 import Insignia from '@/componentes/Insignia';
 import LineaDetalle from '@/componentes/LineaDetalle';
@@ -24,13 +25,22 @@ function esEstadoConInsignia(estado: string): estado is (typeof ESTADOS_CON_INSI
 interface PropiedadesTarjetaCitaCliente {
     cita: CitaDeCuenta;
     onCancelar: () => void;
-    onReprogramar: () => void;
+    onCambiarHora: () => void;
+    onCambiarProfesional: () => void;
+    onCambiarServicio: () => void;
     onDejarResena: () => void;
 }
 
-export default function TarjetaCitaCliente({ cita, onCancelar, onReprogramar, onDejarResena }: PropiedadesTarjetaCitaCliente): ReactElement {
+export default function TarjetaCitaCliente({
+    cita,
+    onCancelar,
+    onCambiarHora,
+    onCambiarProfesional,
+    onCambiarServicio,
+    onDejarResena,
+}: PropiedadesTarjetaCitaCliente): ReactElement {
     return (
-        <Tarjeta>
+        <Tarjeta className="border-2 border-primario">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="min-w-0 truncate text-base font-semibold text-tinta">{cita.nombreNegocio}</h2>
                 {esEstadoConInsignia(cita.estado) && <Insignia estado={cita.estado} texto={ETIQUETAS_ESTADO[cita.estado]} />}
@@ -38,30 +48,38 @@ export default function TarjetaCitaCliente({ cita, onCancelar, onReprogramar, on
 
             <div className="mt-3 space-y-2">
                 <LineaDetalle icono={Scissors} texto={cita.servicio} />
-                <LineaDetalle icono={User} texto={cita.profesional} />
+                <div className="flex items-center gap-2">
+                    {cita.profesionalFoto ? (
+                        <img src={cita.profesionalFoto} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                    ) : (
+                        <AvatarIniciales nombre={cita.profesional} tamano={32} />
+                    )}
+                    <span className="text-sm text-tinta">{cita.profesional}</span>
+                </div>
                 <LineaDetalle icono={Calendar} texto={`${cita.fechaVisible}, ${cita.horaVisible}`} />
                 {cita.direccion && <LineaDetalle icono={Building2} texto={cita.direccion} />}
                 <LineaDetalle icono={Banknote} texto={`$${cita.precio.toLocaleString('es-CO')}`} />
             </div>
 
-            {(cita.puedeCancelar || cita.puedeReprogramar || cita.puedeDejarResena) && (
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            {(cita.puedeReprogramar || cita.puedeCancelar) && (
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {cita.puedeReprogramar && (
-                        <Boton variante="contorno" onClick={onReprogramar} className="sm:w-auto">
-                            Cambiar fecha u hora
-                        </Boton>
+                        <BotonAccion icono={Clock} texto="Cambiar hora" onClick={onCambiarHora} />
                     )}
-                    {cita.puedeCancelar && (
-                        <Boton variante="contorno" onClick={onCancelar} className="sm:w-auto">
-                            Cancelar
-                        </Boton>
+                    {cita.puedeReprogramar && (
+                        <BotonAccion icono={UserCog} texto="Cambiar profesional" onClick={onCambiarProfesional} />
                     )}
-                    {cita.puedeDejarResena && (
-                        <Boton onClick={onDejarResena} className="sm:w-auto">
-                            Dejar mi reseña
-                        </Boton>
+                    {cita.puedeReprogramar && (
+                        <BotonAccion icono={Repeat} texto="Cambiar servicio" onClick={onCambiarServicio} />
                     )}
+                    {cita.puedeCancelar && <BotonAccion icono={XCircle} texto="Cancelar" onClick={onCancelar} />}
                 </div>
+            )}
+
+            {cita.puedeDejarResena && (
+                <Boton onClick={onDejarResena} className="mt-3 w-full sm:w-auto">
+                    Dejar mi reseña
+                </Boton>
             )}
 
             {cita.resena && (
@@ -77,5 +95,24 @@ export default function TarjetaCitaCliente({ cita, onCancelar, onReprogramar, on
                 </div>
             )}
         </Tarjeta>
+    );
+}
+
+interface PropiedadesBotonAccion {
+    icono: typeof Clock;
+    texto: string;
+    onClick: () => void;
+}
+
+function BotonAccion({ icono: Icono, texto, onClick }: PropiedadesBotonAccion): ReactElement {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="flex h-11 items-center justify-center gap-2 rounded-boton border border-gris-claro px-2 text-sm font-medium text-tinta transition-colors hover:border-primario hover:text-primario"
+        >
+            <Icono size={16} strokeWidth={1.75} className="shrink-0" />
+            <span className="truncate">{texto}</span>
+        </button>
     );
 }

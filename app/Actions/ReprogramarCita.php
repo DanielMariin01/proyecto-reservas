@@ -48,15 +48,25 @@ final class ReprogramarCita
             $this->validarVentana($cita, $negocio);
         }
 
-        $seleccion = SeleccionServicios::desde($cita->servicios);
+        $profesional = $datos->nuevoProfesionalId !== null
+            ? Profesional::query()->where('negocio_id', $negocio->id)->findOrFail($datos->nuevoProfesionalId)
+            : Profesional::findOrFail($cita->profesional_id);
 
-        if (! $datos->forzar && ! $this->esFranjaValida($cita, $seleccion, $datos->nuevoInicio, $negocio)) {
+        $seleccion = $datos->nuevosServiciosIds !== null
+            ? SeleccionServicios::paraNegocioVisible($negocio, $datos->nuevosServiciosIds)
+            : SeleccionServicios::desde($cita->servicios);
+
+        if (! $datos->forzar && ! $this->esFranjaValida($profesional, $seleccion, $datos->nuevoInicio, $negocio)) {
             throw new HoraInvalidaException;
         }
 
         $inicioAnterior = $cita->inicio;
 
-        $cita = $this->servicioReservas->moverA($cita, $datos->nuevoInicio, $seleccion->duracionMinutos(), $datos->forzar);
+        $cita = $this->servicioReservas->moverA($cita, $datos->nuevoInicio, $seleccion->duracionMinutos(), $datos->forzar, $profesional);
+
+        if ($datos->nuevosServiciosIds !== null) {
+            $this->servicioReservas->actualizarServiciosDeCita($cita, $profesional, $seleccion);
+        }
 
         $cita->update([
             'estado' => EstadoCitaValor::Confirmada,
@@ -86,9 +96,8 @@ final class ReprogramarCita
         }
     }
 
-    private function esFranjaValida(Cita $cita, SeleccionServicios $seleccion, CarbonImmutable $nuevoInicio, Negocio $negocio): bool
+    private function esFranjaValida(Profesional $profesional, SeleccionServicios $seleccion, CarbonImmutable $nuevoInicio, Negocio $negocio): bool
     {
-        $profesional = Profesional::findOrFail($cita->profesional_id);
         $fechaLocal = CarbonImmutable::parse(
             $nuevoInicio->setTimezone($negocio->zona_horaria)->toDateString(),
             $negocio->zona_horaria,

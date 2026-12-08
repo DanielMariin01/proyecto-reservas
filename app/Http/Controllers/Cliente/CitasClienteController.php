@@ -75,12 +75,22 @@ final class CitasClienteController extends Controller
     public function reprogramar(Request $request, Cita $cita): JsonResponse
     {
         $this->autorizar($cita);
-        $request->validate(['inicio' => ['required', 'date']]);
+        $request->validate([
+            'inicio' => ['required', 'date'],
+            'profesional_id' => ['nullable', 'integer'],
+            'servicios_ids' => ['nullable', 'array', 'min:1'],
+            'servicios_ids.*' => ['integer', 'distinct'],
+        ]);
 
         $nuevoInicio = CarbonImmutable::parse((string) $request->string('inicio'))->utc();
 
         try {
-            $this->reprogramarCita->ejecutar(new DatosReprogramacion(cita: $cita, nuevoInicio: $nuevoInicio));
+            $this->reprogramarCita->ejecutar(new DatosReprogramacion(
+                cita: $cita,
+                nuevoInicio: $nuevoInicio,
+                nuevoProfesionalId: $request->filled('profesional_id') ? $request->integer('profesional_id') : null,
+                nuevosServiciosIds: $request->filled('servicios_ids') ? array_values(array_map('intval', (array) $request->input('servicios_ids'))) : null,
+            ));
         } catch (MaximoDeReprogramacionesException $excepcion) {
             return response()->json(['mensaje' => $excepcion->getMessage(), 'mostrarWhatsapp' => true], 422);
         } catch (HoraInvalidaException|HoraYaTomadaException|TransicionDeEstadoInvalidaException|ClienteYaTieneCitaException $excepcion) {

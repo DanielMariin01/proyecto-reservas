@@ -152,6 +152,79 @@ test('un cliente no puede dejar reseña de la cita de otro', function (): void {
     expect(Resena::query()->where('cita_id', $citaAjena->id)->exists())->toBeFalse();
 });
 
+test('el cliente puede cambiar de profesional al reprogramar y la cita queda con el nuevo', function (): void {
+    ['negocio' => $negocio, 'profesional' => $profesional, 'servicio' => $servicio, 'cuenta' => $cuenta, 'cita' => $cita] = cuentaConCitaConfirmada();
+
+    $otroProfesional = Profesional::factory()->create(['negocio_id' => $negocio->id]);
+    $servicio->profesionales()->attach($otroProfesional->id);
+    HorarioTrabajo::factory()->create([
+        'negocio_id' => $negocio->id,
+        'profesional_id' => $otroProfesional->id,
+        'dia_semana' => DiaSemana::from($cita->inicio->copy()->timezone('America/Bogota')->dayOfWeek),
+        'hora_inicio' => '10:00:00',
+        'hora_fin' => '12:00:00',
+    ]);
+
+    $respuesta = $this->actingAs($cuenta, 'cliente')->postJson("/mi-cuenta/api/citas/{$cita->id}/reprogramar", [
+        'inicio' => $cita->inicio->toIso8601String(),
+        'profesional_id' => $otroProfesional->id,
+    ]);
+
+    $respuesta->assertOk();
+    expect($cita->refresh()->profesional_id)->toBe($otroProfesional->id);
+    expect($profesional->id)->not->toBe($otroProfesional->id);
+});
+
+test('rechaza el cambio de profesional cuando el elegido no ofrece el servicio de la cita', function (): void {
+    ['negocio' => $negocio, 'cuenta' => $cuenta, 'cita' => $cita] = cuentaConCitaConfirmada();
+
+    $profesionalSinElServicio = Profesional::factory()->create(['negocio_id' => $negocio->id]);
+
+    $respuesta = $this->actingAs($cuenta, 'cliente')->postJson("/mi-cuenta/api/citas/{$cita->id}/reprogramar", [
+        'inicio' => $cita->inicio->toIso8601String(),
+        'profesional_id' => $profesionalSinElServicio->id,
+    ]);
+
+    $respuesta->assertUnprocessable();
+    expect($cita->refresh()->profesional_id)->not->toBe($profesionalSinElServicio->id);
+});
+
+test('el cliente puede cambiar de servicio al reprogramar y el precio y la duracion se recalculan', function (): void {
+    ['negocio' => $negocio, 'profesional' => $profesional, 'cuenta' => $cuenta, 'cita' => $cita] = cuentaConCitaConfirmada();
+
+    $nuevoServicio = Servicio::factory()->create([
+        'negocio_id' => $negocio->id,
+        'duracion_minutos' => 30,
+        'intervalo_franjas_minutos' => 30,
+    ]);
+    $nuevoServicio->profesionales()->attach($profesional->id, ['precio' => 35000]);
+
+    $respuesta = $this->actingAs($cuenta, 'cliente')->postJson("/mi-cuenta/api/citas/{$cita->id}/reprogramar", [
+        'inicio' => $cita->fin->toIso8601String(),
+        'servicios_ids' => [$nuevoServicio->id],
+    ]);
+
+    $respuesta->assertOk();
+    $cita->refresh();
+    expect($cita->servicio_id)->toBe($nuevoServicio->id);
+    expect($cita->precio)->toBe(35000);
+    expect((int) $cita->inicio->diffInMinutes($cita->fin, absolute: true))->toBe(30);
+});
+
+test('rechaza el cambio de servicio cuando el profesional de la cita no lo ofrece', function (): void {
+    ['negocio' => $negocio, 'cuenta' => $cuenta, 'cita' => $cita] = cuentaConCitaConfirmada();
+
+    $servicioSinElProfesional = Servicio::factory()->create(['negocio_id' => $negocio->id]);
+
+    $respuesta = $this->actingAs($cuenta, 'cliente')->postJson("/mi-cuenta/api/citas/{$cita->id}/reprogramar", [
+        'inicio' => $cita->inicio->toIso8601String(),
+        'servicios_ids' => [$servicioSinElProfesional->id],
+    ]);
+
+    $respuesta->assertUnprocessable();
+    expect($cita->refresh()->servicio_id)->not->toBe($servicioSinElProfesional->id);
+});
+
 test('un Usuario autenticado en el guard web no puede usar los endpoints del guard cliente', function (): void {
     $usuario = Usuario::factory()->create();
 
