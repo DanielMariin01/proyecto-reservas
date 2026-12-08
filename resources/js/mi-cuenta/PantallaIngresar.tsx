@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { UserCircle } from 'lucide-react';
+import IconoGoogle from '@/componentes/IconoGoogle';
 import Tarjeta from '@/componentes/Tarjeta';
 
 export default function PantallaIngresar(): ReactElement {
@@ -27,8 +28,9 @@ export default function PantallaIngresar(): ReactElement {
 
                     <a
                         href="/mi-cuenta/google/redirect"
-                        className="flex h-11 w-full items-center justify-center rounded-boton bg-primario font-semibold text-blanco transition-opacity hover:bg-acento"
+                        className="flex h-11 w-full items-center justify-center gap-2 rounded-boton bg-primario font-semibold text-blanco transition-opacity hover:bg-acento"
                     >
+                        <IconoGoogle size={20} className="shrink-0" />
                         Continuar con Google
                     </a>
                 </div>
