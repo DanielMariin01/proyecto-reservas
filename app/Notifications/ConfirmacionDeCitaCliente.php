@@ -40,7 +40,7 @@ final class ConfirmacionDeCitaCliente extends Notification implements ShouldQueu
         return (new MailMessage)
             ->subject("Tu cita en {$datos->negocio->nombre} quedó reservada")
             ->greeting("Hola {$datos->cliente->nombre}")
-            ->line("Tu cita de {$datos->servicio->nombre} con {$datos->profesional->nombre} quedó para el {$fecha} a las {$hora}.")
+            ->line("Tu cita de {$datos->nombresServicios} con {$datos->profesional->nombre} quedó para el {$fecha} a las {$hora}.")
             ->line('Precio: '.Dinero::formatearPesos($this->cita->precio))
             ->action('Ver, cancelar o cambiar mi cita', $enlace)
             ->line('Si no reconoces esta reserva, puedes ignorar este correo.');

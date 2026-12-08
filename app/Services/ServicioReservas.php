@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\DatosTransferencia\SeleccionServicios;
 use App\Enums\EstadoCitaValor;
 use App\Enums\OrigenCita;
 use App\Estados\Cita\FabricaEstadoCita;
@@ -38,16 +39,17 @@ final class ServicioReservas
 
     public function reservar(
         Profesional $profesional,
-        Servicio $servicio,
+        Servicio|SeleccionServicios $servicio,
         Cliente $cliente,
         CarbonImmutable $inicio,
         OrigenCita $origen,
         ?string $notas = null,
         bool $forzar = false,
     ): Cita {
-        $fin = $inicio->addMinutes($servicio->duracion_minutos);
+        $seleccion = $servicio instanceof SeleccionServicios ? $servicio : SeleccionServicios::deUno($servicio);
+        $fin = $inicio->addMinutes($seleccion->duracionMinutos());
 
-        return DB::transaction(function () use ($profesional, $servicio, $cliente, $inicio, $fin, $origen, $notas, $forzar): Cita {
+        return DB::transaction(function () use ($profesional, $seleccion, $cliente, $inicio, $fin, $origen, $notas, $forzar): Cita {
             Profesional::query()->whereKey($profesional->id)->lockForUpdate()->first();
 
             if (! $forzar && $this->estaOcupado($profesional, $inicio, $fin)) {
@@ -60,19 +62,23 @@ final class ServicioReservas
 
             $negocio = Negocio::findOrFail($profesional->negocio_id);
 
-            return Cita::create([
+            $cita = Cita::create([
                 'negocio_id' => $profesional->negocio_id,
                 'profesional_id' => $profesional->id,
-                'servicio_id' => $servicio->id,
+                'servicio_id' => $seleccion->primero()->id,
                 'cliente_id' => $cliente->id,
                 'inicio' => $inicio,
                 'fin' => $fin,
                 'estado' => $negocio->confirmacion_manual ? EstadoCitaValor::Pendiente : EstadoCitaValor::Confirmada,
-                'precio' => $profesional->precioParaServicio($servicio),
+                'precio' => $seleccion->precioTotalPara($profesional),
                 'origen' => $origen,
                 'notas' => $notas,
                 'token_cancelacion' => Str::random(40),
             ]);
+
+            $this->guardarServiciosDeCita($cita, $profesional, $seleccion);
+
+            return $cita;
         });
     }
 
@@ -106,6 +112,22 @@ final class ServicioReservas
 
             return $cita;
         });
+    }
+
+    /**
+     * Una fila en cita_servicios por cada servicio elegido, en el orden en
+     * que se eligieron, con el precio y la duración ya resueltos para el
+     * profesional asignado (nunca recalculados después).
+     */
+    private function guardarServiciosDeCita(Cita $cita, Profesional $profesional, SeleccionServicios $seleccion): void
+    {
+        foreach ($seleccion->servicios->values() as $orden => $servicio) {
+            $cita->servicios()->attach($servicio->id, [
+                'precio' => $profesional->precioParaServicio($servicio),
+                'duracion_minutos' => $servicio->duracion_minutos,
+                'orden' => $orden,
+            ]);
+        }
     }
 
     private function estaOcupado(Profesional $profesional, CarbonImmutable $inicio, CarbonImmutable $fin, ?int $excluirCitaId = null): bool

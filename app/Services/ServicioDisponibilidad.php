@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\DatosTransferencia\SeleccionServicios;
 use App\Disponibilidad\BloqueLibre;
 use App\Disponibilidad\CadenaReglasFranja;
 use App\Disponibilidad\FabricaEstrategiaFranjas;
@@ -27,8 +28,10 @@ final class ServicioDisponibilidad
     /**
      * @return Collection<int, HoraDisponible>
      */
-    public function obtenerFranjasDisponibles(Profesional $profesional, Servicio $servicio, CarbonImmutable $fecha): Collection
+    public function obtenerFranjasDisponibles(Profesional $profesional, Servicio|SeleccionServicios $servicio, CarbonImmutable $fecha): Collection
     {
+        $seleccion = $this->seleccionDesde($servicio);
+
         $bloquesLibres = $profesional->obtenerBloquesLibres($fecha);
 
         foreach ($this->intervalosOcupadosPorCitas->paraProfesionalYFecha($profesional, $fecha) as $intervalo) {
@@ -39,28 +42,30 @@ final class ServicioDisponibilidad
             return collect();
         }
 
-        $estrategia = $this->fabricaEstrategiaFranjas->paraServicio($servicio);
+        $estrategia = $this->fabricaEstrategiaFranjas->paraSeleccion($seleccion);
         $ahora = CarbonImmutable::now();
 
         return $estrategia
-            ->generar($bloquesLibres, $servicio, $profesional)
-            ->filter(fn (Franja $franja): bool => $this->reglasFranja->permite($franja, $servicio, $ahora))
-            ->map(fn (Franja $franja): HoraDisponible => HoraDisponible::desdeFranja($franja, $servicio))
+            ->generar($bloquesLibres, $seleccion, $profesional)
+            ->filter(fn (Franja $franja): bool => $this->reglasFranja->permite($franja, $seleccion, $ahora))
+            ->map(fn (Franja $franja): HoraDisponible => HoraDisponible::desdeFranja($franja, $seleccion))
             ->values();
     }
 
     /**
      * Sección 5, paso 8: con "cualquier profesional", unir las franjas de
-     * todos los que prestan el servicio. Asignar al que tenga menos citas
-     * al confirmar es responsabilidad de ServicioReservas (T5).
+     * todos los que prestan todos los servicios elegidos. Asignar al que
+     * tenga menos citas ese día es responsabilidad de ServicioReservas (T5).
      *
      * @param  Collection<int, Profesional>  $profesionales
      * @return Collection<int, HoraDisponible>
      */
-    public function obtenerFranjasParaCualquierProfesional(Collection $profesionales, Servicio $servicio, CarbonImmutable $fecha): Collection
+    public function obtenerFranjasParaCualquierProfesional(Collection $profesionales, Servicio|SeleccionServicios $servicio, CarbonImmutable $fecha): Collection
     {
+        $seleccion = $this->seleccionDesde($servicio);
+
         return $profesionales
-            ->flatMap(fn (Profesional $profesional) => $this->obtenerFranjasDisponibles($profesional, $servicio, $fecha))
+            ->flatMap(fn (Profesional $profesional) => $this->obtenerFranjasDisponibles($profesional, $seleccion, $fecha))
             ->sortBy(fn (HoraDisponible $hora): int => $hora->inicio->getTimestamp())
             ->values();
     }
@@ -75,17 +80,18 @@ final class ServicioDisponibilidad
      */
     public function obtenerDiasConDisponibilidadEnMes(
         Negocio $negocio,
-        Servicio $servicio,
+        Servicio|SeleccionServicios $servicio,
         ?Profesional $profesional,
         string $mesTexto,
     ): array {
+        $seleccion = $this->seleccionDesde($servicio);
         $primerDiaDelMes = CarbonImmutable::parse("{$mesTexto}-01", $negocio->zona_horaria)->startOfDay();
         $hoy = CarbonImmutable::now($negocio->zona_horaria)->startOfDay();
         $limite = $hoy->addDays($negocio->ventana_maxima_dias);
 
         $profesionales = $profesional !== null
             ? collect([$profesional])
-            : $servicio->profesionales()->where('activo', true)->get();
+            : $seleccion->profesionalesActivosQueOfrecenTodo();
 
         $dias = [];
 
@@ -94,7 +100,7 @@ final class ServicioDisponibilidad
                 continue;
             }
 
-            $tieneHoras = $this->obtenerFranjasParaCualquierProfesional($profesionales, $servicio, $dia)->isNotEmpty();
+            $tieneHoras = $this->obtenerFranjasParaCualquierProfesional($profesionales, $seleccion, $dia)->isNotEmpty();
 
             if ($tieneHoras) {
                 $dias[] = $dia->toDateString();
@@ -102,5 +108,10 @@ final class ServicioDisponibilidad
         }
 
         return $dias;
+    }
+
+    private function seleccionDesde(Servicio|SeleccionServicios $servicio): SeleccionServicios
+    {
+        return $servicio instanceof SeleccionServicios ? $servicio : SeleccionServicios::deUno($servicio);
     }
 }

@@ -4,7 +4,7 @@ import Tarjeta from '@/componentes/Tarjeta';
 import type { Profesional, Servicio } from '@/tipos';
 
 interface PropiedadesSeleccionarProfesional {
-    servicio: Servicio;
+    servicios: Servicio[];
     profesionales: Profesional[];
     cargando: boolean;
     onElegir: (profesionalId: number | null) => void;
@@ -12,7 +12,7 @@ interface PropiedadesSeleccionarProfesional {
 }
 
 export default function SeleccionarProfesional({
-    servicio,
+    servicios,
     profesionales,
     cargando,
     onElegir,
@@ -30,7 +30,7 @@ export default function SeleccionarProfesional({
             </button>
 
             <h2 className="text-xl font-semibold text-tinta">Elige un profesional</h2>
-            <p className="mb-4 text-sm text-texto-suave">Para {servicio.nombre}</p>
+            <p className="mb-4 text-sm text-texto-suave">Para {servicios.map((s) => s.nombre).join(' + ')}</p>
 
             {cargando && (
                 <div className="grid gap-4 sm:grid-cols-3" aria-label="Cargando profesionales">

@@ -36,7 +36,7 @@ final class RecursoCitaMisCitasHoy extends JsonResource
             'id' => $cita->id,
             'hora' => Hora::formatear($cita->inicio, $zonaHoraria),
             'clienteNombre' => $cita->cliente?->nombre,
-            'servicioNombre' => $cita->servicio?->nombre,
+            'servicioNombre' => $cita->nombresServicios(),
             'notas' => $cita->notas,
             'estado' => $cita->estado->value,
             'estadoEtiqueta' => $cita->estado->etiqueta(),

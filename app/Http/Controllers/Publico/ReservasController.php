@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Publico;
 
 use App\Actions\CrearReserva;
 use App\DatosTransferencia\DatosReserva;
+use App\DatosTransferencia\SeleccionServicios;
 use App\Disponibilidad\HoraDisponible;
 use App\Enums\OrigenCita;
 use App\Exceptions\ClienteYaTieneCitaException;
@@ -16,7 +17,6 @@ use App\Http\Requests\Publico\SolicitudReservaPublica;
 use App\Http\Resources\Publico\RecursoCitaPublica;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Services\ServicioDisponibilidad;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -31,10 +31,7 @@ final class ReservasController extends Controller
 
     public function store(SolicitudReservaPublica $request, Negocio $negocio): JsonResponse
     {
-        $servicio = Servicio::query()
-            ->where('negocio_id', $negocio->id)
-            ->where('visible', true)
-            ->findOrFail($request->integer('servicio_id'));
+        $seleccion = SeleccionServicios::paraNegocioVisible($negocio, $request->serviciosIds());
 
         $profesional = $this->resolverProfesional($request, $negocio);
         $inicio = CarbonImmutable::parse((string) $request->string('inicio'))->utc();
@@ -42,7 +39,7 @@ final class ReservasController extends Controller
         try {
             $cita = $this->crearReserva->ejecutar(new DatosReserva(
                 negocio: $negocio,
-                servicio: $servicio,
+                servicio: $seleccion->primero(),
                 nombreCliente: (string) $request->string('nombre'),
                 celularCliente: (string) $request->string('celular'),
                 correoCliente: $request->filled('correo') ? (string) $request->string('correo') : null,
@@ -50,11 +47,12 @@ final class ReservasController extends Controller
                 origen: OrigenCita::Web,
                 profesional: $profesional,
                 notas: $request->filled('nota') ? (string) $request->string('nota') : null,
+                serviciosAdicionales: $seleccion->resto(),
             ));
         } catch (HoraYaTomadaException|HoraInvalidaException|ClienteYaTieneCitaException $excepcion) {
             return response()->json([
                 'mensaje' => $excepcion->getMessage(),
-                'horasCercanas' => $this->horasCercanas($negocio, $servicio, $profesional, $inicio)
+                'horasCercanas' => $this->horasCercanas($negocio, $seleccion, $profesional, $inicio)
                     ->map(fn (HoraDisponible $hora): string => $hora->inicio->toIso8601String())
                     ->values(),
             ], 409);
@@ -81,7 +79,7 @@ final class ReservasController extends Controller
      *
      * @return Collection<int, HoraDisponible>
      */
-    private function horasCercanas(Negocio $negocio, Servicio $servicio, ?Profesional $profesional, CarbonImmutable $inicio): Collection
+    private function horasCercanas(Negocio $negocio, SeleccionServicios $seleccion, ?Profesional $profesional, CarbonImmutable $inicio): Collection
     {
         $fechaLocal = CarbonImmutable::parse(
             $inicio->setTimezone($negocio->zona_horaria)->toDateString(),
@@ -90,10 +88,10 @@ final class ReservasController extends Controller
 
         $profesionales = $profesional !== null
             ? collect([$profesional])
-            : $servicio->profesionales()->where('activo', true)->get();
+            : $seleccion->profesionalesActivosQueOfrecenTodo();
 
         return $this->servicioDisponibilidad
-            ->obtenerFranjasParaCualquierProfesional($profesionales, $servicio, $fechaLocal)
+            ->obtenerFranjasParaCualquierProfesional($profesionales, $seleccion, $fechaLocal)
             ->sortBy(fn (HoraDisponible $hora): int => (int) abs($hora->inicio->diffInSeconds($inicio)))
             ->take(3);
     }

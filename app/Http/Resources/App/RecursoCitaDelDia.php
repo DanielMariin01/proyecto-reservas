@@ -30,7 +30,7 @@ final class RecursoCitaDelDia extends JsonResource
             'id' => $this->id,
             'hora' => Hora::formatear($this->inicio, $zonaHoraria),
             'clienteNombre' => $this->cliente?->nombre,
-            'servicioNombre' => $this->servicio?->nombre,
+            'servicioNombre' => $this->nombresServicios(),
             'profesionalNombre' => $this->profesional?->nombre,
             'estado' => $this->estado->value,
             'estadoEtiqueta' => $this->estado->etiqueta(),

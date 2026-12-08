@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
+use App\DatosTransferencia\SeleccionServicios;
 use App\Enums\EstadoCitaValor;
 use App\Estados\Cita\FabricaEstadoCita;
 use App\Models\Cita;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -48,11 +48,11 @@ final class IntervalosOcupadosPorCitas
             ->where('fin', '>', $inicioDiaUtc)
             ->get()
             ->map(function (Cita $cita): BloqueLibre {
-                $servicio = Servicio::findOrFail($cita->servicio_id);
+                $seleccion = SeleccionServicios::desde($cita->servicios);
 
                 return new BloqueLibre(
-                    $cita->inicio->subMinutes($servicio->margenAntesMinutos()),
-                    $cita->fin->addMinutes($servicio->margenDespuesMinutos()),
+                    $cita->inicio->subMinutes($seleccion->margenAntesMinutos()),
+                    $cita->fin->addMinutes($seleccion->margenDespuesMinutos()),
                 );
             })
             ->values();

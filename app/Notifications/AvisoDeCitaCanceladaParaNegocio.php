@@ -36,8 +36,8 @@ final class AvisoDeCitaCanceladaParaNegocio extends Notification implements Shou
         $hora = Hora::formatear($this->cita->inicio, $datos->negocio->zona_horaria);
 
         return (new MailMessage)
-            ->subject("Cita cancelada: {$datos->servicio->nombre} el {$fecha}")
-            ->line("{$datos->cliente->nombre} canceló la cita de {$datos->servicio->nombre} con {$datos->profesional->nombre} del {$fecha} a las {$hora}.")
+            ->subject("Cita cancelada: {$datos->nombresServicios} el {$fecha}")
+            ->line("{$datos->cliente->nombre} canceló la cita de {$datos->nombresServicios} con {$datos->profesional->nombre} del {$fecha} a las {$hora}.")
             ->when($this->cita->motivo_cancelacion !== null, fn (MailMessage $mensaje): MailMessage => $mensaje->line("Motivo: {$this->cita->motivo_cancelacion}"))
             ->line('Esa franja ya quedó libre en la agenda.');
     }

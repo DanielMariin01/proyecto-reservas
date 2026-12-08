@@ -87,6 +87,7 @@ export interface ResenaDeCita {
 
 export interface CitaPorToken {
     servicioId: number;
+    serviciosIds: number[];
     profesionalId: number;
     servicio: string;
     profesional: string;

@@ -63,7 +63,7 @@ test('un profesional no puede crear citas desde el panel', function (): void {
 
     $this->actingAs($profesionalUsuario)->get("/app/{$negocio->slug}/citas/create")->assertForbidden();
     $this->actingAs($profesionalUsuario)->postJson("/app/{$negocio->slug}/api/citas", [
-        'servicio_id' => 1,
+        'servicios_ids' => [1],
         'fecha' => '2026-11-10',
         'hora' => '10:00',
         'nombre_cliente' => 'Ana',
@@ -77,7 +77,7 @@ test('el dueno puede crear una cita desde el panel con un profesional especifico
 
     $respuesta = $this->actingAs($dueno)->postJson("/app/{$negocio->slug}/api/citas", [
         'profesional_id' => $profesional->id,
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'fecha' => $fecha->toDateString(),
         'hora' => '10:00',
         'nombre_cliente' => 'Ana',
@@ -97,7 +97,7 @@ test('el dueno puede crear una cita con cualquier profesional disponible', funct
     $dueno = crearUsuarioConRol($negocio, RolNegocio::Dueno);
 
     $respuesta = $this->actingAs($dueno)->postJson("/app/{$negocio->slug}/api/citas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'fecha' => $fecha->toDateString(),
         'hora' => '10:00',
         'nombre_cliente' => 'Ana',
@@ -125,7 +125,7 @@ test('crear una cita con una hora ya tomada devuelve un error y no cambia nada',
 
     $respuesta = $this->actingAs($dueno)->postJson("/app/{$negocio->slug}/api/citas", [
         'profesional_id' => $profesional->id,
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'fecha' => $fecha->toDateString(),
         'hora' => '10:00',
         'nombre_cliente' => 'Ana',

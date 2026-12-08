@@ -36,8 +36,8 @@ final class AvisoDeCitaNuevaParaNegocio extends Notification implements ShouldQu
         $hora = Hora::formatear($this->cita->inicio, $datos->negocio->zona_horaria);
 
         return (new MailMessage)
-            ->subject("Nueva cita: {$datos->servicio->nombre} el {$fecha}")
-            ->line("{$datos->cliente->nombre} reservó {$datos->servicio->nombre} con {$datos->profesional->nombre} para el {$fecha} a las {$hora}.")
+            ->subject("Nueva cita: {$datos->nombresServicios} el {$fecha}")
+            ->line("{$datos->cliente->nombre} reservó {$datos->nombresServicios} con {$datos->profesional->nombre} para el {$fecha} a las {$hora}.")
             ->line("Celular del cliente: {$datos->cliente->celular}");
     }
 }

@@ -8,7 +8,6 @@ use App\Models\Cita;
 use App\Models\Cliente;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 
 /**
  * Agrupa lo que toda notificación de citas necesita leer, resuelto con
@@ -21,7 +20,7 @@ final readonly class DatosDeCitaParaNotificacion
 {
     public function __construct(
         public Negocio $negocio,
-        public Servicio $servicio,
+        public string $nombresServicios,
         public Profesional $profesional,
         public Cliente $cliente,
     ) {}
@@ -30,7 +29,7 @@ final readonly class DatosDeCitaParaNotificacion
     {
         return new self(
             negocio: Negocio::findOrFail($cita->negocio_id),
-            servicio: Servicio::findOrFail($cita->servicio_id),
+            nombresServicios: $cita->nombresServicios(),
             profesional: Profesional::findOrFail($cita->profesional_id),
             cliente: Cliente::findOrFail($cita->cliente_id),
         );

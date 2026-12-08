@@ -22,7 +22,7 @@ import type { CitaCreada, DatosDelCliente, HoraDisponible, Servicio } from '@/ti
 interface PropiedadesFlujoReserva {
     slug: string;
     direccion: string | null;
-    /** Si no se pasa (p. ej. "Reservar" desde la portada), el primer paso pide elegir servicio. */
+    /** Si no se pasa (p. ej. "Reservar" desde la portada), el primer paso pide elegir servicio(s). */
     servicioInicial?: Servicio | null;
     profesionalInicial?: number | null;
     onCerrar: () => void;
@@ -61,7 +61,7 @@ function pasoInicial(servicioInicial: Servicio | null | undefined, profesionalIn
 export default function FlujoReserva({ slug, direccion, servicioInicial, profesionalInicial, onCerrar }: PropiedadesFlujoReserva): ReactElement {
     const hoy = useMemo(() => new Date(), []);
     const [paso, setPaso] = useState<Paso>(pasoInicial(servicioInicial, profesionalInicial));
-    const [servicio, setServicio] = useState<Servicio | null>(servicioInicial ?? null);
+    const [servicios, setServicios] = useState<Servicio[]>(servicioInicial ? [servicioInicial] : []);
     const [profesionalId, setProfesionalId] = useState<number | null>(profesionalInicial ?? null);
     const [anio, setAnio] = useState(hoy.getFullYear());
     const [mes, setMes] = useState(hoy.getMonth() + 1);
@@ -88,32 +88,34 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
         return () => document.removeEventListener('keydown', alPresionarTecla);
     }, [onCerrar]);
 
+    const serviciosIds = useMemo(() => servicios.map((s) => s.id), [servicios]);
+
     const profesionalesQuery = useQuery({
-        queryKey: ['profesionales', slug, servicio?.id],
-        queryFn: () => obtenerProfesionales(slug, (servicio as Servicio).id),
-        enabled: servicio !== null,
+        queryKey: ['profesionales', slug, serviciosIds],
+        queryFn: () => obtenerProfesionales(slug, serviciosIds),
+        enabled: servicios.length > 0,
     });
 
     const mesTexto = `${anio}-${String(mes).padStart(2, '0')}`;
     const diasQuery = useQuery({
-        queryKey: ['dias', slug, servicio?.id, profesionalId, mesTexto],
-        queryFn: () => obtenerDiasConDisponibilidad(slug, (servicio as Servicio).id, profesionalId, mesTexto),
-        enabled: servicio !== null && paso !== 'profesional',
+        queryKey: ['dias', slug, serviciosIds, profesionalId, mesTexto],
+        queryFn: () => obtenerDiasConDisponibilidad(slug, serviciosIds, profesionalId, mesTexto),
+        enabled: servicios.length > 0 && paso !== 'profesional',
     });
 
     const horasQuery = useQuery({
-        queryKey: ['horas', slug, servicio?.id, profesionalId, diaSeleccionado],
-        queryFn: () => obtenerHorasDisponibles(slug, (servicio as Servicio).id, profesionalId, diaSeleccionado as string),
-        enabled: servicio !== null && diaSeleccionado !== null,
+        queryKey: ['horas', slug, serviciosIds, profesionalId, diaSeleccionado],
+        queryFn: () => obtenerHorasDisponibles(slug, serviciosIds, profesionalId, diaSeleccionado as string),
+        enabled: servicios.length > 0 && diaSeleccionado !== null,
     });
 
     const mutacionReserva = useMutation({
         mutationFn: () => {
-            if (!servicio || !horaSeleccionada || !datosDelCliente) {
+            if (servicios.length === 0 || !horaSeleccionada || !datosDelCliente) {
                 throw new Error('Faltan datos para reservar.');
             }
 
-            return crearReserva(slug, servicio.id, horaSeleccionada.profesionalId, horaSeleccionada.inicio, datosDelCliente);
+            return crearReserva(slug, serviciosIds, horaSeleccionada.profesionalId, horaSeleccionada.inicio, datosDelCliente);
         },
         onSuccess: (cita) => {
             setCitaCreada(cita);
@@ -151,17 +153,17 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
                 <SeleccionarServicio
                     servicios={serviciosQuery.data ?? []}
                     cargando={serviciosQuery.isLoading}
-                    onElegir={(servicioElegido) => {
-                        setServicio(servicioElegido);
+                    onElegir={(serviciosElegidos) => {
+                        setServicios(serviciosElegidos);
                         setPaso(profesionalInicial != null ? 'ventana' : 'profesional');
                     }}
                     onCerrar={onCerrar}
                 />
             )}
 
-            {paso === 'profesional' && servicio && (
+            {paso === 'profesional' && servicios.length > 0 && (
                 <SeleccionarProfesional
-                    servicio={servicio}
+                    servicios={servicios}
                     profesionales={profesionalesQuery.data ?? []}
                     cargando={profesionalesQuery.isLoading}
                     onElegir={(id) => {
@@ -172,9 +174,9 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
                 />
             )}
 
-            {paso === 'ventana' && servicio && (
+            {paso === 'ventana' && servicios.length > 0 && (
                 <VentanaReserva
-                    servicio={servicio}
+                    servicios={servicios}
                     direccion={direccion}
                     nombreProfesional={nombrePorId(profesionalId)}
                     anio={anio}
@@ -197,9 +199,9 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
                 />
             )}
 
-            {paso === 'datos' && servicio && horaSeleccionada && (
+            {paso === 'datos' && servicios.length > 0 && horaSeleccionada && (
                 <DatosYConfirmacion
-                    servicio={servicio}
+                    servicios={servicios}
                     nombreProfesional={nombrePorId(horaSeleccionada.profesionalId)}
                     direccion={direccion}
                     fechaHoraVisible={`${horaSeleccionada.fechaVisible}, ${horaSeleccionada.horaVisible} – ${horaSeleccionada.horaFinVisible}`}
@@ -212,13 +214,13 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
                 />
             )}
 
-            {paso === 'confirmar' && servicio && horaSeleccionada && datosDelCliente && (
+            {paso === 'confirmar' && servicios.length > 0 && horaSeleccionada && datosDelCliente && (
                 <ConfirmarResumen
                     nombreProfesional={nombrePorId(horaSeleccionada.profesionalId)}
                     fechaVisible={horaSeleccionada.fechaVisible}
                     horaVisible={horaSeleccionada.horaVisible}
-                    nombreServicio={servicio.nombre}
-                    precio={servicio.precio}
+                    nombreServicio={servicios.map((s) => s.nombre).join(' + ')}
+                    precio={servicios.reduce((total, s) => total + s.precio, 0)}
                     datosDelCliente={datosDelCliente}
                     enviando={mutacionReserva.isPending}
                     error={errorDeReserva}

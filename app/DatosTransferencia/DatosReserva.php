@@ -12,6 +12,11 @@ use Carbon\CarbonImmutable;
 
 final readonly class DatosReserva
 {
+    public SeleccionServicios $seleccion;
+
+    /**
+     * @param  list<Servicio>  $serviciosAdicionales  El resto de los servicios elegidos, además de $servicio (sección 4.3/15.1: una reserva puede combinar varios).
+     */
     public function __construct(
         public Negocio $negocio,
         public Servicio $servicio,
@@ -23,7 +28,10 @@ final readonly class DatosReserva
         public ?Profesional $profesional = null,
         public ?string $notas = null,
         public bool $forzar = false,
-    ) {}
+        array $serviciosAdicionales = [],
+    ) {
+        $this->seleccion = SeleccionServicios::desde([$servicio, ...$serviciosAdicionales]);
+    }
 
     public function quiereCualquierProfesional(): bool
     {

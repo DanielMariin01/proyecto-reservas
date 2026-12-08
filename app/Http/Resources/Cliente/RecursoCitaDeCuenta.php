@@ -8,7 +8,6 @@ use App\Models\Cita;
 use App\Models\Negocio;
 use App\Models\Profesional;
 use App\Models\Resena;
-use App\Models\Servicio;
 use App\Services\ServicioEnlaceCita;
 use App\Services\ServicioResenas;
 use App\Support\Fecha;
@@ -47,8 +46,9 @@ final class RecursoCitaDeCuenta extends JsonResource
             'id' => $this->id,
             'negocioSlug' => $negocio->slug,
             'servicioId' => $this->servicio_id,
+            'serviciosIds' => $this->servicios->pluck('id')->all(),
             'profesionalId' => $this->profesional_id,
-            'servicio' => Servicio::findOrFail($this->servicio_id)->nombre,
+            'servicio' => $this->nombresServicios(),
             'profesional' => Profesional::findOrFail($this->profesional_id)->nombre,
             'inicio' => $this->inicio->toIso8601String(),
             'fin' => $this->fin->toIso8601String(),

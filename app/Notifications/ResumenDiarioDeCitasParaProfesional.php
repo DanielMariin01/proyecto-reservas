@@ -8,7 +8,6 @@ use App\Models\Cita;
 use App\Models\Cliente;
 use App\Models\Negocio;
 use App\Models\Profesional;
-use App\Models\Servicio;
 use App\Support\Hora;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -50,7 +49,7 @@ final class ResumenDiarioDeCitasParaProfesional extends Notification implements 
 
         foreach ($this->citasDeHoy as $cita) {
             $hora = Hora::formatear($cita->inicio, $zonaHoraria);
-            $servicio = Servicio::findOrFail($cita->servicio_id)->nombre;
+            $servicio = $cita->nombresServicios();
             $cliente = Cliente::findOrFail($cita->cliente_id)->nombre;
             $mensaje->line("{$hora} — {$servicio} con {$cliente}");
         }

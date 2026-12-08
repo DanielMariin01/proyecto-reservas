@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
-use App\Models\Servicio;
+use App\DatosTransferencia\SeleccionServicios;
 use Carbon\CarbonImmutable;
 
 final class CadenaReglasFranja
@@ -16,10 +16,10 @@ final class CadenaReglasFranja
         private readonly array $reglas,
     ) {}
 
-    public function permite(Franja $franja, Servicio $servicio, CarbonImmutable $ahora): bool
+    public function permite(Franja $franja, SeleccionServicios $seleccion, CarbonImmutable $ahora): bool
     {
         foreach ($this->reglas as $regla) {
-            if (! $regla->permite($franja, $servicio, $ahora)) {
+            if (! $regla->permite($franja, $seleccion, $ahora)) {
                 return false;
             }
         }

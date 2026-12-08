@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
-use App\Models\Servicio;
+use App\DatosTransferencia\SeleccionServicios;
 use Carbon\CarbonImmutable;
 
 /**
@@ -14,10 +14,10 @@ use Carbon\CarbonImmutable;
  */
 final class ReglaAvisoMinimo implements ReglaFranja
 {
-    public function permite(Franja $franja, Servicio $servicio, CarbonImmutable $ahora): bool
+    public function permite(Franja $franja, SeleccionServicios $seleccion, CarbonImmutable $ahora): bool
     {
-        $horaVisible = $franja->ocupacionInicio->addMinutes($servicio->margenAntesMinutos());
-        $limite = $ahora->addMinutes($servicio->avisoMinimoMinutos());
+        $horaVisible = $franja->ocupacionInicio->addMinutes($seleccion->margenAntesMinutos());
+        $limite = $ahora->addMinutes($seleccion->avisoMinimoMinutos());
 
         return $horaVisible->greaterThanOrEqualTo($limite);
     }

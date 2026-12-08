@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
+use App\DatosTransferencia\SeleccionServicios;
 use App\Models\Negocio;
-use App\Models\Servicio;
 use Carbon\CarbonImmutable;
 
 /**
@@ -14,9 +14,9 @@ use Carbon\CarbonImmutable;
  */
 final class ReglaVentanaMaxima implements ReglaFranja
 {
-    public function permite(Franja $franja, Servicio $servicio, CarbonImmutable $ahora): bool
+    public function permite(Franja $franja, SeleccionServicios $seleccion, CarbonImmutable $ahora): bool
     {
-        $negocio = Negocio::findOrFail($servicio->negocio_id);
+        $negocio = Negocio::findOrFail($seleccion->negocioId());
         $limite = $ahora->addDays($negocio->ventana_maxima_dias);
 
         return $franja->ocupacionInicio->lessThanOrEqualTo($limite);

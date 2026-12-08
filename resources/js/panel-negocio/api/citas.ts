@@ -27,7 +27,7 @@ interface FiltrosCitas {
 
 export interface DatosCrearCita {
     profesional_id: number | null;
-    servicio_id: number;
+    servicios_ids: number[];
     fecha: string;
     hora: string;
     nombre_cliente: string;

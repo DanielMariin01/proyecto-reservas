@@ -49,7 +49,7 @@ final class RecursoCita extends JsonResource
             'finHora' => Hora::formatear($cita->fin, $zonaHoraria),
             'duracionMinutos' => (int) $cita->inicio->diffInMinutes($cita->fin),
             'clienteNombre' => $cita->cliente?->nombre,
-            'servicioNombre' => $cita->servicio?->nombre,
+            'servicioNombre' => $cita->nombresServicios(),
             'profesionalNombre' => $cita->profesional?->nombre,
             'notas' => $cita->notas,
             'estado' => $cita->estado->value,

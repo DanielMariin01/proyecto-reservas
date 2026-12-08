@@ -108,7 +108,7 @@ test('GET profesionales expone la nota promedio cacheada de cada profesional', f
 test('GET disponibilidad por mes devuelve el dia con horario', function (): void {
     ['negocio' => $negocio, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
-    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicio={$servicio->id}&mes={$fecha->format('Y-m')}");
+    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicios[]={$servicio->id}&mes={$fecha->format('Y-m')}");
 
     $respuesta->assertOk();
     expect($respuesta->json('dias'))->toContain($fecha->toDateString());
@@ -117,7 +117,7 @@ test('GET disponibilidad por mes devuelve el dia con horario', function (): void
 test('GET disponibilidad por fecha coincide con el motor de disponibilidad', function (): void {
     ['negocio' => $negocio, 'profesional' => $profesional, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
-    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicio={$servicio->id}&profesional={$profesional->id}&fecha={$fecha->toDateString()}");
+    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicios[]={$servicio->id}&profesional={$profesional->id}&fecha={$fecha->toDateString()}");
 
     $respuesta->assertOk();
     $respuesta->assertJsonStructure(['data' => [['profesionalId', 'inicio', 'fin', 'fechaVisible', 'horaVisible', 'horaFinVisible', 'franja']]]);
@@ -131,7 +131,7 @@ test('GET disponibilidad por fecha coincide con el motor de disponibilidad', fun
 test('GET disponibilidad rechaza mandar mes y fecha juntos', function (): void {
     ['negocio' => $negocio, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
-    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicio={$servicio->id}&mes={$fecha->format('Y-m')}&fecha={$fecha->toDateString()}");
+    $respuesta = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicios[]={$servicio->id}&mes={$fecha->format('Y-m')}&fecha={$fecha->toDateString()}");
 
     $respuesta->assertStatus(422);
 });
@@ -140,7 +140,7 @@ test('POST reservas crea la cita con cualquier profesional disponible', function
     ['negocio' => $negocio, 'profesional' => $profesional, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -158,7 +158,7 @@ test('POST reservas exige autorizar el tratamiento de datos', function (): void 
     ['negocio' => $negocio, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -174,7 +174,7 @@ test('POST reservas rechaza el envio si el campo trampa viene lleno', function (
     ['negocio' => $negocio, 'servicio' => $servicio, 'fecha' => $fecha] = negocioPublicoListo();
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -198,7 +198,7 @@ test('POST reservas con una hora ya tomada devuelve 409 con horas cercanas', fun
     ]);
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'profesional_id' => $profesional->id,
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
@@ -224,7 +224,7 @@ test('POST reservas rechaza una segunda cita del mismo cliente a la misma hora c
     ]);
 
     $datosReserva = fn (int $profesionalId): array => [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'profesional_id' => $profesionalId,
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
@@ -246,9 +246,9 @@ test('un negocio suspendido no expone horas ni acepta reservas', function (): vo
     $negocio->update(['estado_suscripcion' => EstadoSuscripcion::Suspendido]);
 
     $respuestaServicios = $this->getJson("/api/publico/{$negocio->slug}/servicios");
-    $respuestaDisponibilidad = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicio={$servicio->id}&fecha={$fecha->toDateString()}");
+    $respuestaDisponibilidad = $this->getJson("/api/publico/{$negocio->slug}/disponibilidad?servicios[]={$servicio->id}&fecha={$fecha->toDateString()}");
     $respuestaReserva = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -271,7 +271,7 @@ test('el endpoint de reservas tiene un limite de intentos estricto', function ()
 
     for ($intento = 1; $intento <= 5; $intento++) {
         $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-            'servicio_id' => $servicio->id,
+            'servicios_ids' => [$servicio->id],
             'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
             'nombre' => 'Ana',
             'celular' => '3001234567',
@@ -280,7 +280,7 @@ test('el endpoint de reservas tiene un limite de intentos estricto', function ()
     }
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -295,7 +295,7 @@ test('el limite de intentos es por celular, no solo por ip: otro cliente desde l
 
     for ($intento = 1; $intento <= 5; $intento++) {
         $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-            'servicio_id' => $servicio->id,
+            'servicios_ids' => [$servicio->id],
             'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
             'nombre' => 'Ana',
             'celular' => '3001234567',
@@ -304,7 +304,7 @@ test('el limite de intentos es por celular, no solo por ip: otro cliente desde l
     }
 
     $respuestaAna = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Ana',
         'celular' => '3001234567',
@@ -316,7 +316,7 @@ test('el limite de intentos es por celular, no solo por ip: otro cliente desde l
     // mismo cliente HTTP), pero otro celular: no debe toparse con el
     // limite de Ana.
     $respuestaBeto = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(11, 0)->utc()->toIso8601String(),
         'nombre' => 'Beto',
         'celular' => '3009876543',
@@ -330,7 +330,7 @@ test('el techo por ip sigue frenando el abuso aunque cada intento use un celular
 
     for ($intento = 1; $intento <= 20; $intento++) {
         $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-            'servicio_id' => $servicio->id,
+            'servicios_ids' => [$servicio->id],
             'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
             'nombre' => "Cliente {$intento}",
             'celular' => "300000{$intento}",
@@ -339,7 +339,7 @@ test('el techo por ip sigue frenando el abuso aunque cada intento use un celular
     }
 
     $respuesta = $this->postJson("/api/publico/{$negocio->slug}/reservas", [
-        'servicio_id' => $servicio->id,
+        'servicios_ids' => [$servicio->id],
         'inicio' => $fecha->copy()->setTime(10, 0)->utc()->toIso8601String(),
         'nombre' => 'Cliente 21',
         'celular' => '3000000021',

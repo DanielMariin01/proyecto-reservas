@@ -39,7 +39,7 @@ final class RecordatorioDeCitaCliente extends Notification implements ShouldQueu
         return (new MailMessage)
             ->subject("Recordatorio: tu cita en {$datos->negocio->nombre} es mañana")
             ->greeting("Hola {$datos->cliente->nombre}")
-            ->line("Te recordamos tu cita de {$datos->servicio->nombre} con {$datos->profesional->nombre}, el {$fecha} a las {$hora}.")
+            ->line("Te recordamos tu cita de {$datos->nombresServicios} con {$datos->profesional->nombre}, el {$fecha} a las {$hora}.")
             ->action('Ver, cancelar o cambiar mi cita', $enlace);
     }
 }

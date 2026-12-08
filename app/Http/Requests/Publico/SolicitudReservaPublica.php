@@ -19,7 +19,8 @@ final class SolicitudReservaPublica extends FormRequest
     public function rules(): array
     {
         return [
-            'servicio_id' => ['required', 'integer'],
+            'servicios_ids' => ['required', 'array', 'min:1'],
+            'servicios_ids.*' => ['integer', 'distinct'],
             'profesional_id' => ['nullable', 'integer'],
             'inicio' => ['required', 'date'],
             'nombre' => ['required', 'string', 'max:255'],
@@ -41,5 +42,13 @@ final class SolicitudReservaPublica extends FormRequest
         return [
             'autorizacion_datos.accepted' => 'Debes autorizar el tratamiento de tus datos personales.',
         ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function serviciosIds(): array
+    {
+        return array_values(array_map('intval', (array) $this->input('servicios_ids')));
     }
 }

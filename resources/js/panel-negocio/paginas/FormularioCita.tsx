@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Boton from '@/componentes/Boton';
+import CampoCasilla from '@/componentes/CampoCasilla';
 import CampoInterruptor from '@/componentes/CampoInterruptor';
 import CampoTelefono from '@/componentes/CampoTelefono';
 import CampoTexto from '@/componentes/CampoTexto';
@@ -20,7 +21,7 @@ interface Propiedades {
 
 export default function FormularioCita({ slug, puedeForzar, enviando, errorGeneral, onGuardar }: Propiedades): ReactElement {
     const [profesionalId, setProfesionalId] = useState('');
-    const [servicioId, setServicioId] = useState('');
+    const [serviciosIds, setServiciosIds] = useState<number[]>([]);
     const [fecha, setFecha] = useState('');
     const [hora, setHora] = useState('');
     const [nombreCliente, setNombreCliente] = useState('');
@@ -40,13 +41,17 @@ export default function FormularioCita({ slug, puedeForzar, enviando, errorGener
         queryFn: () => obtenerServicios(slug),
     });
 
+    function alternarServicio(servicioId: number): void {
+        setServiciosIds((actuales) => (actuales.includes(servicioId) ? actuales.filter((id) => id !== servicioId) : [...actuales, servicioId]));
+    }
+
     async function enviar(): Promise<void> {
         setErrores({});
 
         try {
             await onGuardar({
                 profesional_id: profesionalId ? Number(profesionalId) : null,
-                servicio_id: Number(servicioId),
+                servicios_ids: serviciosIds,
                 fecha,
                 hora,
                 nombre_cliente: nombreCliente,
@@ -95,30 +100,25 @@ export default function FormularioCita({ slug, puedeForzar, enviando, errorGener
                         </select>
                     </div>
 
-                    <div className="flex flex-col gap-1">
-                        <label htmlFor="cita-servicio" className="text-sm font-medium text-tinta">
-                            Servicio
-                        </label>
-                        <select
-                            id="cita-servicio"
-                            value={servicioId}
-                            onChange={(evento) => setServicioId(evento.target.value)}
-                            className="h-12 rounded-boton border border-gris-claro px-3 text-tinta focus:border-primario focus:outline-none"
-                        >
-                            <option value="">Elige un servicio</option>
-                            {(consultaServicios.data ?? [])
-                                .filter((servicio) => servicio.visible)
-                                .map((servicio) => (
-                                    <option key={servicio.id} value={servicio.id}>
-                                        {servicio.nombre}
-                                    </option>
-                                ))}
-                        </select>
-                        {errores.servicio_id && <p className="text-sm text-red-600">{errores.servicio_id[0]}</p>}
-                    </div>
-
                     <CampoTexto etiqueta="Fecha" type="date" value={fecha} onChange={(evento) => setFecha(evento.target.value)} error={errores.fecha?.[0]} />
                     <CampoTexto etiqueta="Hora" type="time" value={hora} onChange={(evento) => setHora(evento.target.value)} error={errores.hora?.[0]} />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <span className="text-sm font-medium text-tinta">Servicios</span>
+                    <div className="space-y-2 rounded-boton border border-gris-claro p-3">
+                        {(consultaServicios.data ?? [])
+                            .filter((servicio) => servicio.visible)
+                            .map((servicio) => (
+                                <CampoCasilla
+                                    key={servicio.id}
+                                    etiqueta={servicio.nombre}
+                                    checked={serviciosIds.includes(servicio.id)}
+                                    onChange={() => alternarServicio(servicio.id)}
+                                />
+                            ))}
+                    </div>
+                    {errores.servicios_ids && <p className="text-sm text-red-600">{errores.servicios_ids[0]}</p>}
                 </div>
             </div>
 

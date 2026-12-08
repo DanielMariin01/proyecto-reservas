@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Disponibilidad;
 
-use App\Models\Servicio;
+use App\DatosTransferencia\SeleccionServicios;
 use Carbon\CarbonImmutable;
 
 /**
@@ -13,12 +13,12 @@ use Carbon\CarbonImmutable;
  */
 final class ReglaCabeEnBloque implements ReglaFranja
 {
-    public function permite(Franja $franja, Servicio $servicio, CarbonImmutable $ahora): bool
+    public function permite(Franja $franja, SeleccionServicios $seleccion, CarbonImmutable $ahora): bool
     {
         $finOcupacion = $franja->ocupacionInicio
-            ->addMinutes($servicio->margenAntesMinutos())
-            ->addMinutes($servicio->duracion_minutos)
-            ->addMinutes($servicio->margenDespuesMinutos());
+            ->addMinutes($seleccion->margenAntesMinutos())
+            ->addMinutes($seleccion->duracionMinutos())
+            ->addMinutes($seleccion->margenDespuesMinutos());
 
         return $finOcupacion->lessThanOrEqualTo($franja->finDelBloque);
     }
