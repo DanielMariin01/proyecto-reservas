@@ -22,7 +22,7 @@ import type { CitaCreada, DatosDelCliente, HoraDisponible, Servicio } from '@/ti
 interface PropiedadesFlujoReserva {
     slug: string;
     direccion: string | null;
-    /** Si no se pasa (p. ej. "Reservar" desde la portada), el primer paso pide elegir servicio(s). */
+    /** El flujo siempre empieza pidiendo elegir servicio(s); si viene de "Agendar" en una tarjeta puntual, ese servicio llega ya marcado para poder sumar más. */
     servicioInicial?: Servicio | null;
     profesionalInicial?: number | null;
     onCerrar: () => void;
@@ -50,17 +50,9 @@ function mensajeDeErrorDeReserva(error: unknown, segundosDeEsperaRestantes: numb
     return 'Algo falló. Inténtalo de nuevo.';
 }
 
-function pasoInicial(servicioInicial: Servicio | null | undefined, profesionalInicial: number | null | undefined): Paso {
-    if (!servicioInicial) {
-        return 'servicio';
-    }
-
-    return profesionalInicial != null ? 'ventana' : 'profesional';
-}
-
 export default function FlujoReserva({ slug, direccion, servicioInicial, profesionalInicial, onCerrar }: PropiedadesFlujoReserva): ReactElement {
     const hoy = useMemo(() => new Date(), []);
-    const [paso, setPaso] = useState<Paso>(pasoInicial(servicioInicial, profesionalInicial));
+    const [paso, setPaso] = useState<Paso>('servicio');
     const [servicios, setServicios] = useState<Servicio[]>(servicioInicial ? [servicioInicial] : []);
     const [profesionalId, setProfesionalId] = useState<number | null>(profesionalInicial ?? null);
     const [anio, setAnio] = useState(hoy.getFullYear());
@@ -153,6 +145,7 @@ export default function FlujoReserva({ slug, direccion, servicioInicial, profesi
                 <SeleccionarServicio
                     servicios={serviciosQuery.data ?? []}
                     cargando={serviciosQuery.isLoading}
+                    preseleccionados={servicioInicial ? [servicioInicial.id] : []}
                     onElegir={(serviciosElegidos) => {
                         setServicios(serviciosElegidos);
                         setPaso(profesionalInicial != null ? 'ventana' : 'profesional');

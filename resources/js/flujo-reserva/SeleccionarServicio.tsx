@@ -8,6 +8,8 @@ import type { Servicio } from '@/tipos';
 interface PropiedadesSeleccionarServicio {
     servicios: Servicio[];
     cargando: boolean;
+    /** Ya elegido al entrar (p. ej. "Agendar" en una tarjeta de servicio puntual): queda marcado para que el cliente pueda sumar más. */
+    preseleccionados?: number[];
     onElegir: (serviciosElegidos: Servicio[]) => void;
     onCerrar: () => void;
 }
@@ -15,10 +17,11 @@ interface PropiedadesSeleccionarServicio {
 export default function SeleccionarServicio({
     servicios,
     cargando,
+    preseleccionados = [],
     onElegir,
     onCerrar,
 }: PropiedadesSeleccionarServicio): ReactElement {
-    const [idsSeleccionados, setIdsSeleccionados] = useState<number[]>([]);
+    const [idsSeleccionados, setIdsSeleccionados] = useState<number[]>(preseleccionados);
 
     function alternar(servicio: Servicio): void {
         setIdsSeleccionados((actuales) =>
